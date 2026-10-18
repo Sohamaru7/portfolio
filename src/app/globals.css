@@ -1,0 +1,257 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens — PRECISION / MOTION / ENGINEERING
+ * Tailwind v4 turns each token into utilities (bg-bg, text-fg-muted, text-h1, max-w-content, ...).
+ */
+@theme {
+  /* Surfaces */
+  --color-bg: #0d0e10;
+  --color-surface: #15171a;
+  --color-surface-raised: #1d2024;
+
+  /* Text — contrast on bg: fg 16.8:1, secondary 9.6:1, muted 5.4:1 */
+  --color-fg: #f2efe9;
+  --color-fg-secondary: #b9b6b0;
+  --color-fg-muted: #8a8780;
+
+  /* Metallic accents */
+  --color-steel: #a7adb4;
+  --color-steel-bright: #d4d8dc;
+
+  /* Lines */
+  --color-line: #2a2d31;
+  --color-line-strong: #3a3e43;
+
+  /* Fluid type scale (mobile 360px → desktop 1440px) */
+  /* Below ~390px the floor tracks the viewport so unbreakable words like "INTERFACES," still fit at 320px. */
+  --text-display: clamp(3.5rem, max(min(18.5vw, 4.5rem), 1.6rem + 8.5vw), 10rem);
+  --text-display--line-height: 0.88;
+  --text-display--letter-spacing: -0.035em;
+  --text-h1: clamp(2.5rem, 1.6rem + 4vw, 5.5rem);
+  --text-h1--line-height: 0.95;
+  --text-h1--letter-spacing: -0.03em;
+  --text-h2: clamp(2rem, 1.5rem + 2.2vw, 3.5rem);
+  --text-h2--line-height: 1;
+  --text-h2--letter-spacing: -0.02em;
+  --text-h3: clamp(1.375rem, 1.2rem + 0.8vw, 1.875rem);
+  --text-h3--line-height: 1.15;
+  --text-h3--letter-spacing: -0.01em;
+  --text-lead: clamp(1.125rem, 1.05rem + 0.35vw, 1.375rem);
+  --text-lead--line-height: 1.5;
+  --text-body: 1rem;
+  --text-body--line-height: 1.65;
+  --text-small: 0.875rem;
+  --text-small--line-height: 1.55;
+  --text-label: 0.6875rem;
+  --text-label--line-height: 1.4;
+  --text-label--letter-spacing: 0.16em;
+
+  /* Spacing — Tailwind's 0.25rem base scale plus fluid layout rhythm */
+  --spacing-gutter: clamp(1rem, 0.5rem + 2.5vw, 3rem);
+  --spacing-section: clamp(5rem, 3rem + 8vw, 11rem);
+
+  /* Content widths */
+  --container-measure: 40rem;
+  --container-content: 72rem;
+  --container-wide: 96rem;
+
+  /* Radii — sharp, machined */
+  --radius-sm: 2px;
+  --radius-md: 4px;
+
+  /* Motion — durations have no Tailwind namespace: use duration-(--duration-base) */
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --duration-fast: 150ms;
+  --duration-base: 300ms;
+  --duration-slow: 700ms;
+
+  /* Hero image reveal: a slow settle from a slight zoom */
+  --animate-settle: settle 1800ms var(--ease-out-expo) both;
+  /* Hero copy arrival: never starts invisible, so it is readable from the first frame */
+  --animate-rise: rise 900ms var(--ease-out-expo) both;
+  /* Hairline drawn left to right */
+  --animate-draw: draw 1200ms var(--ease-out-expo) both;
+
+  @keyframes settle {
+    from {
+      transform: scale(1.06);
+      opacity: 0.5;
+    }
+  }
+
+  @keyframes rise {
+    from {
+      transform: translateY(0.75rem);
+      opacity: 0.35;
+    }
+  }
+
+  @keyframes draw {
+    from {
+      transform: scaleX(0);
+    }
+  }
+}
+
+/* Font families point at next/font variables set on <html> */
+@theme inline {
+  --font-display: var(--font-archivo), "Arial Narrow", system-ui, sans-serif;
+  --font-sans: var(--font-geist-sans), system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Consolas, monospace;
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    scroll-behavior: smooth;
+    /* Keep layout still when the menu dialog locks scrolling */
+    scrollbar-gutter: stable;
+    background-color: var(--color-bg);
+  }
+
+  body {
+    background-color: var(--color-bg);
+    color: var(--color-fg);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* Lock page scroll while the mobile menu dialog is open */
+  html:has(dialog[open]) {
+    overflow: hidden;
+  }
+
+  ::selection {
+    background-color: var(--color-steel-bright);
+    color: var(--color-bg);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-steel-bright);
+    outline-offset: 3px;
+    border-radius: var(--radius-sm);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      animation-delay: 0ms !important;
+      transition-duration: 0.01ms !important;
+      transition-delay: 0ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/*
+ * Scroll-linked motion and animated disclosures. Pure CSS, no JS: runs on the compositor and
+ * needs no cleanup. Two gates: reduced-motion users and browsers without the feature get the
+ * static layout. The explicit no-preference gate matters, because the global reset above only
+ * shortens time-based animations — it does not stop scroll timelines or ::details-content.
+ */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    /* Section hairlines draw in as they enter, replacing the static border. */
+    .rule-draw {
+      position: relative;
+      border-top-color: transparent;
+    }
+
+    .rule-draw::before {
+      content: "";
+      position: absolute;
+      inset-inline: 0;
+      top: -1px;
+      height: 1px;
+      background: var(--color-line-strong);
+      transform-origin: left;
+      animation: draw linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 25%;
+    }
+
+    /* Screenshot plates unclip upward while the image settles inside the crop. */
+    .reveal-plate {
+      animation: plate-unclip linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 30%;
+    }
+
+    .reveal-plate img {
+      animation: plate-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 40%;
+    }
+
+    /* Slow vertical drift inside a fixed crop; the extra scale keeps edges covered. */
+    .drift {
+      animation: drift linear both;
+      animation-timeline: view();
+      animation-range: cover;
+    }
+  }
+
+  @supports (interpolate-size: allow-keywords) {
+    :root {
+      interpolate-size: allow-keywords;
+    }
+
+    details::details-content {
+      block-size: 0;
+      overflow-y: clip;
+      transition:
+        block-size var(--duration-slow) var(--ease-out-expo),
+        content-visibility var(--duration-slow) allow-discrete;
+    }
+
+    details[open]::details-content {
+      block-size: auto;
+    }
+  }
+}
+
+@keyframes plate-unclip {
+  from {
+    clip-path: inset(14% 0 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+
+@keyframes plate-settle {
+  from {
+    transform: scale(1.06);
+  }
+  to {
+    transform: scale(1);
+  }
+}
+
+@keyframes drift {
+  from {
+    transform: translateY(-3%) scale(1.08);
+  }
+  to {
+    transform: translateY(3%) scale(1.08);
+  }
+}
+
+@utility font-display-wide {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 125;
+}
+
+@utility font-display-condensed {
+  font-family: var(--font-display);
+  font-variation-settings: "wdth" 62;
+}
